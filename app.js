@@ -23,8 +23,45 @@ function fillDemo(){
   ];
   demo.forEach((r,i)=>keys.forEach((k,j)=>document.querySelector(`[data-row="${i}"][data-key="${k}"]`).value=r[j]));
 }
-document.getElementById('demoBtn').onclick=fillDemo;
+
+function fillShallow(){
+  clearRows();
+  const demo=[
+    [0,0,'',0,''],
+    [5,0.15,'',0.16,''],
+    [10,0.20,'',0.09,''],
+    [15,0.25,'',0.18,''],
+    [20,0.30,'',0.23,''],
+    [25,0,'',0,'']
+  ];
+  demo.forEach((r,i)=>keys.forEach((k,j)=>document.querySelector(`[data-row="${i}"][data-key="${k}"]`).value=r[j]));
+}
+document.getElementById('deepBtn').onclick=fillDemo;
+document.getElementById('shallowBtn').onclick=fillShallow;
 fillDemo();
+
+const photoInput=document.getElementById('photoInput');
+const preview=document.getElementById('preview');
+const previewWrap=document.getElementById('previewWrap');
+let photoUrl='';
+photoInput.addEventListener('change',()=>{
+  const file=photoInput.files&&photoInput.files[0];
+  if(!file)return;
+  if(photoUrl)URL.revokeObjectURL(photoUrl);
+  photoUrl=URL.createObjectURL(file);
+  preview.src=photoUrl;
+  previewWrap.classList.remove('hidden');
+  statusEl.className='ok';
+  statusEl.textContent='照片已載入。請先對照確認資料，再產生 Excel。';
+});
+document.getElementById('clearPhoto').onclick=()=>{
+  photoInput.value='';
+  preview.src='';
+  previewWrap.classList.add('hidden');
+  if(photoUrl)URL.revokeObjectURL(photoUrl);
+  photoUrl='';
+};
+
 
 function xmlDoc(text){return new DOMParser().parseFromString(text,'application/xml');}
 function xmlText(doc){return new XMLSerializer().serializeToString(doc);}
@@ -74,7 +111,7 @@ async function exportFile(){
   statusEl.className='';statusEl.textContent='正在複製公版並寫入資料…';
   try{
     if(!window.JSZip) throw new Error('Excel 元件尚未載入，請確認網路連線');
-    const res=await fetch(TEMPLATE_URL+'?v=3');
+    const res=await fetch(TEMPLATE_URL+'?v=4');
     if(!res.ok) throw new Error('讀取內建公版失敗');
     const original=await res.arrayBuffer();
     const zip=await JSZip.loadAsync(original);
@@ -111,7 +148,7 @@ async function exportFile(){
     const base=(document.getElementById('sampleNo').value||'水量測定').replace(/[\\/:*?"<>|]/g,'_');
     a.href=URL.createObjectURL(blob);a.download=`${base}_流量測定.xlsm`;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-    statusEl.className='ok';statusEl.textContent='完成。這版直接修改公版內部 XML，不會重新建立 Excel 版面。';
+    statusEl.className='ok';statusEl.textContent='完成。已使用最新公版並保留右上時間公式、流量公式及原始版面。';
   }catch(e){console.error(e);statusEl.className='err';statusEl.textContent='失敗：'+e.message;}
 }
 document.getElementById('exportBtn').onclick=exportFile;

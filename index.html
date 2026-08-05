@@ -7,8 +7,19 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header><div><b>EMS AI Forms</b><small>水量測定紀錄表</small></div><span>V0.3</span></header>
+<header><div><b>EMS AI Forms</b><small>水量測定紀錄表</small></div><span>V0.4</span></header>
 <main>
+  <section class="card upload-card">
+    <h2>上傳現場照片</h2>
+    <label class="upload-btn" for="photoInput">📷 選擇或拍攝照片</label>
+    <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+    <p class="note">照片固定直式；上傳後可對照照片確認資料。</p>
+    <div id="previewWrap" class="preview-wrap hidden">
+      <img id="preview" alt="現場表單預覽">
+      <button id="clearPhoto" class="light small-btn" type="button">移除照片</button>
+    </div>
+  </section>
+
   <section class="card compact">
     <h2>基本資料</h2>
     <div class="grid">
@@ -21,8 +32,8 @@
   </section>
 
   <section class="card">
-    <div class="headrow"><h2>量測資料</h2><button id="demoBtn" class="light">帶入照片測試值</button></div>
-    <p class="note">先測試 Excel 是否能完整保留公版。平均流速及流量仍由原公式計算。</p>
+    <div class="headrow"><h2>量測資料</h2><div class="actions-inline"><button id="deepBtn" class="light">深水測試值</button><button id="shallowBtn" class="light">淺水測試值</button></div></div>
+    <p class="note">水深低於 40 公分填 v60；40 公分以上填 v20、v80。平均流速與流量由公版公式計算。</p>
     <div class="tablewrap">
       <table>
         <thead><tr><th>序</th><th>位置</th><th>水深</th><th>v20</th><th>v60</th><th>v80</th></tr></thead>
@@ -32,7 +43,7 @@
   </section>
 
   <section class="card action">
-    <button id="exportBtn" class="primary">產生測試 Excel</button>
+    <button id="exportBtn" class="primary">產生 Excel</button>
     <div id="status"></div>
   </section>
 </main>
