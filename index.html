@@ -7,14 +7,19 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header><div><b>EMS AI Forms</b><small>水量測定紀錄表</small></div><span>V0.5</span></header>
+<header><div><b>EMS AI Forms</b><small>水量測定紀錄表</small></div><span>V0.6</span></header>
 <main>
   <section class="card upload-card">
     <h2>上傳現場照片</h2>
     <label class="upload-btn" for="photoInput">📷 選擇照片（可多張）</label>
     <input id="photoInput" type="file" accept="image/*" multiple hidden>
-    <p class="note">固定直式照片。第一版會先自動辨識表頭，再顯示結果讓你修正。</p>
+    <p class="note">固定直式照片。上傳後先確認藍色框有包住整張表格，再開始辨識。</p>
     <div id="fileList" class="file-list"></div>
+    <div id="alignCard" class="align-card hidden">
+      <div class="headrow"><b>辨識範圍</b><button id="resetBoxBtn" class="light" type="button">重設藍框</button></div>
+      <p class="note">藍框請涵蓋表格左上角到第 39 列底線；點圖片兩次可重新指定左上與右下。</p>
+      <div class="canvas-wrap"><canvas id="alignCanvas"></canvas></div>
+    </div>
     <button id="recognizeBtn" class="primary" type="button" disabled>開始辨識</button>
     <div id="ocrStatus" class="status-line"></div>
   </section>
