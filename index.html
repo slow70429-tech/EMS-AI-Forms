@@ -1,97 +1,42 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMS AI Forms｜水量測定</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <div class="brand">EMS AI Forms</div>
-      <div class="sub">水量測定紀錄表（流速計法）</div>
+<header><div><b>EMS AI Forms</b><small>水量測定紀錄表</small></div><span>V0.2</span></header>
+<main>
+  <section class="card compact">
+    <h2>基本資料</h2>
+    <div class="grid">
+      <label>採樣編號<input id="sampleNo" value="15533W1-07"></label>
+      <label>日期<input id="date" value="115.08.05"></label>
+      <label class="wide">測定地點<input id="location" value="大洲排水-新港橋"></label>
+      <label>開始時間<input id="startTime" type="time" value="10:05"></label>
+      <label>結束時間<input id="endTime" type="time" value="10:27"></label>
     </div>
-    <span class="badge">V0.1</span>
-  </header>
+  </section>
 
-  <main class="layout">
-    <section class="card photo-card">
-      <h2>① 上傳現場照片</h2>
-      <label class="upload" for="photoInput">
-        <span class="upload-icon">📷</span>
-        <strong>拍照或選擇照片</strong>
-        <small>支援 JPG、PNG、HEIC（瀏覽器可讀取時）</small>
-      </label>
-      <input id="photoInput" type="file" accept="image/*" capture="environment" />
-      <div id="previewWrap" class="preview-wrap empty">
-        <img id="preview" alt="現場表單預覽" />
-        <div id="emptyHint">尚未選擇照片</div>
-      </div>
-      <p class="hint">照片只在你的瀏覽器顯示，不會上傳到伺服器。</p>
-    </section>
+  <section class="card">
+    <div class="headrow"><h2>量測資料</h2><button id="demoBtn" class="light">帶入照片測試值</button></div>
+    <p class="note">先測試 Excel 是否能完整保留公版。平均流速及流量仍由原公式計算。</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>序</th><th>位置</th><th>水深</th><th>v20</th><th>v60</th><th>v80</th></tr></thead>
+        <tbody id="dataRows"></tbody>
+      </table>
+    </div>
+  </section>
 
-    <section class="card">
-      <h2>② 基本資料</h2>
-      <div class="form-grid">
-        <label>填入工作表
-          <select id="sheetSelect"></select>
-        </label>
-        <label>採樣編號
-          <input id="sampleNo" placeholder="例如 15533W1-07" />
-        </label>
-        <label class="wide">測定地點
-          <input id="location" placeholder="例如 大洲排水-新港橋" />
-        </label>
-        <label>日期
-          <input id="date" placeholder="例如 115.08.05" />
-        </label>
-        <label>開始時間
-          <input id="startTime" type="time" value="09:00" />
-        </label>
-        <label>結束時間
-          <input id="endTime" type="time" value="09:15" />
-        </label>
-      </div>
-      <div class="notice">
-        <strong>目前版本：</strong>先完成「照片對照、確認資料、寫入公版 Excel」。手寫 AI 辨識會接在這個確認畫面上，避免辨識錯誤直接寫入錯的工作表。
-      </div>
-    </section>
-
-    <section class="card full">
-      <div class="section-head">
-        <div>
-          <h2>③ 量測資料確認</h2>
-          <p>空白欄位不會寫入；平均流速與流量仍由原 Excel 公式計算。</p>
-        </div>
-        <div class="row-actions">
-          <button id="clearBtn" class="secondary" type="button">清除數據</button>
-          <button id="demoBtn" class="secondary" type="button">帶入測試資料</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>序號</th><th>距端點位置 (m)</th><th>水深 H(m)</th><th>v20</th><th>v60</th><th>v80</th>
-            </tr>
-          </thead>
-          <tbody id="dataRows"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card full export-card">
-      <h2>④ 產生 Excel</h2>
-      <p>系統會複製內建公版，將資料寫入所選的 w1～w24，並保留原有格式、公式與巨集內容。</p>
-      <button id="exportBtn" class="primary" type="button">產生並下載 .xlsm</button>
-      <div id="status" class="status"></div>
-    </section>
-  </main>
-
-  <footer>EMS-AI-Forms｜第一版測試：水量測定紀錄表</footer>
-
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="app.js"></script>
+  <section class="card action">
+    <button id="exportBtn" class="primary">產生測試 Excel</button>
+    <div id="status"></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

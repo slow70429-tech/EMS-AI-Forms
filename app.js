@@ -1,96 +1,117 @@
-const TEMPLATE_URL = 'templates/water-flow-template.xlsm';
-const rowsEl = document.getElementById('dataRows');
-const statusEl = document.getElementById('status');
+const TEMPLATE_URL='templates/water-flow-template.xlsm';
+const tbody=document.getElementById('dataRows');
+const statusEl=document.getElementById('status');
+const keys=['position','depth','v20','v60','v80'];
 
-function buildRows(){
-  rowsEl.innerHTML='';
-  for(let i=0;i<40;i++){
-    const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${i}</td>${['position','depth','v20','v60','v80'].map(k=>`<td><input inputmode="decimal" data-row="${i}" data-key="${k}" aria-label="第${i}筆 ${k}"></td>`).join('')}`;
-    rowsEl.appendChild(tr);
-  }
+for(let i=0;i<40;i++){
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${i}</td>${keys.map(k=>`<td><input inputmode="decimal" data-row="${i}" data-key="${k}"></td>`).join('')}`;
+  tbody.appendChild(tr);
 }
-function buildSheets(){
-  const sel=document.getElementById('sheetSelect');
-  for(let i=1;i<=24;i++){ const o=document.createElement('option');o.value=`w${i}`;o.textContent=`w${i}`;sel.appendChild(o); }
-}
-buildRows(); buildSheets();
 
-document.getElementById('photoInput').addEventListener('change',e=>{
-  const file=e.target.files?.[0]; if(!file)return;
-  const img=document.getElementById('preview');
-  img.src=URL.createObjectURL(file);
-  document.getElementById('previewWrap').classList.remove('empty');
-});
-
-document.getElementById('clearBtn').addEventListener('click',()=>{
-  document.querySelectorAll('#dataRows input').forEach(i=>i.value='');
-});
-
-document.getElementById('demoBtn').addEventListener('click',()=>{
+function val(row,key){return document.querySelector(`[data-row="${row}"][data-key="${key}"]`).value.trim();}
+function clearRows(){document.querySelectorAll('tbody input').forEach(x=>x.value='');}
+function fillDemo(){
+  clearRows();
   const demo=[
-    [0,0,'',0,''],[4,0.93,0.33,'',0.29],[8,0.99,0.35,'',0.30],
-    [12,0.98,0.37,'',0.32],[16,1.04,0.38,'',0.32],[17.6,0,'',0,'']
+    [0,0,0,0,0],
+    [4,0.93,0.33,'',0.29],
+    [8,0.99,0.35,'',0.30],
+    [12,0.98,0.37,'',0.32],
+    [16,1.04,0.38,'',0.32],
+    [17.6,0,0,0,0]
   ];
-  document.querySelectorAll('#dataRows input').forEach(i=>i.value='');
-  demo.forEach((r,idx)=>['position','depth','v20','v60','v80'].forEach((k,j)=>{
-    document.querySelector(`[data-row="${idx}"][data-key="${k}"]`).value=r[j] ?? '';
-  }));
-  document.getElementById('sampleNo').value='15533W1-07';
-  document.getElementById('location').value='大洲排水-新港橋';
-  document.getElementById('date').value='115.08.05';
-  document.getElementById('startTime').value='10:05';
-  document.getElementById('endTime').value='10:27';
-});
+  demo.forEach((r,i)=>keys.forEach((k,j)=>document.querySelector(`[data-row="${i}"][data-key="${k}"]`).value=r[j]));
+}
+document.getElementById('demoBtn').onclick=fillDemo;
+fillDemo();
 
-function setCell(ws, addr, raw){
-  if(raw===undefined || raw===null || String(raw).trim()===''){
-    delete ws[addr]; return;
+function xmlDoc(text){return new DOMParser().parseFromString(text,'application/xml');}
+function xmlText(doc){return new XMLSerializer().serializeToString(doc);}
+function firstByLocalName(root,name){return [...root.getElementsByTagNameNS('*',name)][0]||null;}
+function allByLocalName(root,name){return [...root.getElementsByTagNameNS('*',name)];}
+
+function setCell(doc,address,raw){
+  if(raw===undefined||raw===null||String(raw).trim()==='') return; // 空白不碰公版
+  const sheetData=firstByLocalName(doc,'sheetData');
+  const rowNum=Number(address.match(/\d+/)[0]);
+  let row=allByLocalName(sheetData,'row').find(r=>Number(r.getAttribute('r'))===rowNum);
+  if(!row){
+    row=doc.createElementNS(sheetData.namespaceURI,'row'); row.setAttribute('r',rowNum);
+    const rows=allByLocalName(sheetData,'row');
+    const before=rows.find(r=>Number(r.getAttribute('r'))>rowNum);
+    before?sheetData.insertBefore(row,before):sheetData.appendChild(row);
   }
-  const s=String(raw).trim().replace(/，/g,'.');
-  const num=Number(s);
-  ws[addr]=Number.isFinite(num) ? {t:'n',v:num} : {t:'s',v:s};
+  let cell=allByLocalName(row,'c').find(c=>c.getAttribute('r')===address);
+  if(!cell){cell=doc.createElementNS(row.namespaceURI,'c');cell.setAttribute('r',address);row.appendChild(cell);}
+  [...cell.childNodes].forEach(n=>{if(n.nodeType===1)cell.removeChild(n)});
+  const normalized=String(raw).trim().replace(/，/g,'.');
+  const n=Number(normalized);
+  if(Number.isFinite(n)){
+    cell.removeAttribute('t');
+    const v=doc.createElementNS(cell.namespaceURI,'v');v.textContent=String(n);cell.appendChild(v);
+  }else{
+    cell.setAttribute('t','inlineStr');
+    const is=doc.createElementNS(cell.namespaceURI,'is');
+    const t=doc.createElementNS(cell.namespaceURI,'t');t.textContent=normalized;
+    is.appendChild(t);cell.appendChild(is);
+  }
 }
-function timeParts(value){
-  const [h='00',m='00']=(value||'00:00').split(':'); return [h.padStart(2,'0'),m.padStart(2,'0')];
-}
-function inputVal(row,key){ return document.querySelector(`[data-row="${row}"][data-key="${key}"]`).value; }
 
-async function exportWorkbook(){
-  statusEl.className='status'; statusEl.textContent='正在讀取內建公版…';
+async function findWorksheetPath(zip,sheetName){
+  const wbDoc=xmlDoc(await zip.file('xl/workbook.xml').async('text'));
+  const sheet=allByLocalName(wbDoc,'sheet').find(s=>s.getAttribute('name')===sheetName);
+  if(!sheet) throw new Error(`公版找不到工作表 ${sheetName}`);
+  const rid=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sheet.getAttribute('r:id');
+  const relDoc=xmlDoc(await zip.file('xl/_rels/workbook.xml.rels').async('text'));
+  const rel=allByLocalName(relDoc,'Relationship').find(r=>r.getAttribute('Id')===rid);
+  if(!rel) throw new Error('找不到工作表關聯');
+  let target=rel.getAttribute('Target').replace(/^\//,'');
+  return target.startsWith('xl/')?target:`xl/${target}`;
+}
+
+async function exportFile(){
+  statusEl.className='';statusEl.textContent='正在複製公版並寫入資料…';
   try{
-    if(typeof XLSX==='undefined') throw new Error('Excel 元件尚未載入，請確認網路連線後重新整理。');
-    const res=await fetch(TEMPLATE_URL); if(!res.ok)throw new Error('讀取公版失敗。');
-    const buf=await res.arrayBuffer();
-    const wb=XLSX.read(buf,{type:'array',bookVBA:true,cellFormula:true,cellStyles:true});
-    const sheetName=document.getElementById('sheetSelect').value;
-    const ws=wb.Sheets[sheetName]; if(!ws)throw new Error(`公版中找不到 ${sheetName}`);
+    if(!window.JSZip) throw new Error('Excel 元件尚未載入，請確認網路連線');
+    const res=await fetch(TEMPLATE_URL+'?v=2');
+    if(!res.ok) throw new Error('讀取內建公版失敗');
+    const original=await res.arrayBuffer();
+    const zip=await JSZip.loadAsync(original);
+    const path=await findWorksheetPath(zip,'w1');
+    const sheetDoc=xmlDoc(await zip.file(path).async('text'));
 
-    setCell(ws,'D3',document.getElementById('sampleNo').value);
-    setCell(ws,'H3',document.getElementById('location').value);
-    setCell(ws,'L3',document.getElementById('date').value);
-    const [sh,sm]=timeParts(document.getElementById('startTime').value);
-    const [eh,em]=timeParts(document.getElementById('endTime').value);
-    setCell(ws,'R6',sh); setCell(ws,'R7',sm); setCell(ws,'R8',eh); setCell(ws,'R9',em);
+    setCell(sheetDoc,'D3',document.getElementById('sampleNo').value);
+    setCell(sheetDoc,'H3',document.getElementById('location').value);
+    setCell(sheetDoc,'L3',document.getElementById('date').value);
+    const [sh,sm]=(document.getElementById('startTime').value||'00:00').split(':');
+    const [eh,em]=(document.getElementById('endTime').value||'00:00').split(':');
+    setCell(sheetDoc,'R6',sh);setCell(sheetDoc,'R7',sm);setCell(sheetDoc,'R8',eh);setCell(sheetDoc,'R9',em);
 
-    const keys=['position','depth','v20','v60','v80'];
-    const leftCols={position:'C',depth:'D',v20:'E',v60:'F',v80:'G'};
-    const rightCols={position:'K',depth:'L',v20:'M',v60:'N',v80:'O'};
+    const left={position:'C',depth:'D',v20:'E',v60:'F',v80:'G'};
+    const right={position:'K',depth:'L',v20:'M',v60:'N',v80:'O'};
     for(let i=0;i<40;i++){
-      const excelRow=8+(i%20), cols=i<20?leftCols:rightCols;
-      keys.forEach(k=>setCell(ws,`${cols[k]}${excelRow}`,inputVal(i,k)));
+      const cols=i<20?left:right;
+      const row=8+(i%20);
+      keys.forEach(k=>setCell(sheetDoc,`${cols[k]}${row}`,val(i,k)));
     }
-    wb.Workbook=wb.Workbook||{};
-    wb.Workbook.CalcPr={calcMode:'auto',fullCalcOnLoad:true,forceFullCalc:true};
-    const out=XLSX.write(wb,{bookType:'xlsm',type:'array',bookVBA:true,cellStyles:true,compression:true});
-    const blob=new Blob([out],{type:'application/vnd.ms-excel.sheet.macroEnabled.12'});
+    zip.file(path,xmlText(sheetDoc));
+
+    // 要求 Excel 開啟時重新計算，但不重建任何版面或物件
+    const wbPath='xl/workbook.xml';
+    const wbDoc=xmlDoc(await zip.file(wbPath).async('text'));
+    let calc=firstByLocalName(wbDoc,'calcPr');
+    if(!calc){calc=wbDoc.createElementNS(wbDoc.documentElement.namespaceURI,'calcPr');wbDoc.documentElement.appendChild(calc);}
+    calc.setAttribute('calcMode','auto');calc.setAttribute('fullCalcOnLoad','1');calc.setAttribute('forceFullCalc','1');
+    zip.file(wbPath,xmlText(wbDoc));
+    if(zip.file('xl/calcChain.xml')) zip.remove('xl/calcChain.xml');
+
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6},mimeType:'application/vnd.ms-excel.sheet.macroEnabled.12'});
     const a=document.createElement('a');
     const base=(document.getElementById('sampleNo').value||'水量測定').replace(/[\\/:*?"<>|]/g,'_');
-    a.href=URL.createObjectURL(blob); a.download=`${base}_完成.xlsm`; a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-    statusEl.className='status ok'; statusEl.textContent=`完成：資料已寫入 ${sheetName}，Excel 開啟後會重新計算流量。`;
-  }catch(err){
-    console.error(err); statusEl.className='status err'; statusEl.textContent='失敗：'+err.message;
-  }
+    a.href=URL.createObjectURL(blob);a.download=`${base}_公版測試.xlsm`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    statusEl.className='ok';statusEl.textContent='完成。這版直接修改公版內部 XML，不會重新建立 Excel 版面。';
+  }catch(e){console.error(e);statusEl.className='err';statusEl.textContent='失敗：'+e.message;}
 }
-document.getElementById('exportBtn').addEventListener('click',exportWorkbook);
+document.getElementById('exportBtn').onclick=exportFile;
