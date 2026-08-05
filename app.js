@@ -74,7 +74,7 @@ async function exportFile(){
   statusEl.className='';statusEl.textContent='正在複製公版並寫入資料…';
   try{
     if(!window.JSZip) throw new Error('Excel 元件尚未載入，請確認網路連線');
-    const res=await fetch(TEMPLATE_URL+'?v=2');
+    const res=await fetch(TEMPLATE_URL+'?v=3');
     if(!res.ok) throw new Error('讀取內建公版失敗');
     const original=await res.arrayBuffer();
     const zip=await JSZip.loadAsync(original);
@@ -109,7 +109,7 @@ async function exportFile(){
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6},mimeType:'application/vnd.ms-excel.sheet.macroEnabled.12'});
     const a=document.createElement('a');
     const base=(document.getElementById('sampleNo').value||'水量測定').replace(/[\\/:*?"<>|]/g,'_');
-    a.href=URL.createObjectURL(blob);a.download=`${base}_公版測試.xlsm`;a.click();
+    a.href=URL.createObjectURL(blob);a.download=`${base}_流量測定.xlsm`;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),3000);
     statusEl.className='ok';statusEl.textContent='完成。這版直接修改公版內部 XML，不會重新建立 Excel 版面。';
   }catch(e){console.error(e);statusEl.className='err';statusEl.textContent='失敗：'+e.message;}

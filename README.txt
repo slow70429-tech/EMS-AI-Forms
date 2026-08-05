@@ -1,6 +1,9 @@
-EMS-AI-Forms V0.2
+EMS-AI-Forms V0.3
 
-本版目標：驗證輸出的 .xlsm 與公司公版版面一致。
-技術方式：不使用 SheetJS 重建工作簿，直接複製原始 .xlsm 壓縮封裝，只修改 w1 工作表指定儲存格 XML，因此圖表、格式、巨集、公式、列印設定與其他工作表都保持原檔。
+本版更新：
+1. 內建公版改為使用者確認的「測試用(2).xlsm」。
+2. 保留右上角 R6:R9 時間輸入區與 P3 時間公式。
+3. 保留各測點平均流速、流量公式及下方總流量 Q。
+4. 只寫入 w1 的基本資料與量測輸入格，不重建 Excel 版面。
 
-部署：將本資料夾內全部檔案覆蓋到 EMS-AI-Forms repository 根目錄，Commit、Push 後重新整理 GitHub Pages。
+部署：將本資料夾內全部檔案覆蓋至 GitHub Repository 根目錄，Commit 並 Push。
